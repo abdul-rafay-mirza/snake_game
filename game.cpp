@@ -1,6 +1,6 @@
-#include <charconv>
 #include <iostream>
 #include <raylib.h>
+#include <string>
 #include <vector>
 
 // Takes in a logical coordinate (Vector2) of a cell and fills its corresponding actual cell on the screen
@@ -45,18 +45,24 @@ enum SNAKE_DIRECTION {
 
 class Snake {
 private:
+    Vector2 startingPosition;
+    SNAKE_DIRECTION startingDirection;
     Vector2 head;
     SNAKE_DIRECTION nextDirection;
-    SNAKE_DIRECTION previousDirection = RIGHT;
+    SNAKE_DIRECTION previousDirection;
     std::vector<Vector2> body;
     float elapsedTime = 0.0f;
     Color color = BLACK;
-    float movementSpeed = 0.09f;
+    float movementSpeed;
     int score = 0;
 
 public:
-    Snake(Vector2 startPos, SNAKE_DIRECTION direction)
-        : head(startPos), nextDirection(direction) {}
+    Snake(Vector2 startPos, SNAKE_DIRECTION direction, float movementSpeed)
+        : startingPosition(startPos), startingDirection(direction), movementSpeed(movementSpeed) {
+            this->head = this->startingPosition;
+            this->nextDirection = this->startingDirection;
+            this->previousDirection = this->startingDirection;
+        }
 
     Vector2 GetHead() const {
         return this->head;
@@ -120,6 +126,26 @@ public:
     void IncrementScore() {
         ++this->score;
     }
+
+    bool HeadCollidedWithBody() const {
+        bool hasCollided = false;
+        for (const auto& bodyPart : this->body) {
+            if (bodyPart.x == this->head.x && bodyPart.y == this->head.y) {
+                hasCollided = true;
+                break;
+            }
+        }
+        return hasCollided;
+    }
+
+    void Reset() {
+        head = this->startingPosition;
+        nextDirection = this->startingDirection;
+        previousDirection = this->startingDirection;
+        body.clear();
+        elapsedTime = 0.0f;
+        score = 0;
+    }
 };
 
 class Food {
@@ -165,6 +191,10 @@ public:
 
     void Draw(float cellSize, float gap) const {
         FillCell(position, color, cellSize, gap);
+    }
+
+    void Reset() {
+        Respawn();
     }
 };
 
@@ -245,7 +275,51 @@ GAME_STATE DrawPlayScreen(int cellCount, Snake& snake, Food& food) {
         snake.IncrementScore();
     }
 
+    if (snakeHead.x > cellCount - 2 || snakeHead.x < 1 ||
+        snakeHead.y > cellCount - 2 || snakeHead.y < 1 ||
+        snake.HeadCollidedWithBody() == true) {
+        return GAME_OVER;
+    }
+
     return PLAYING;
+}
+
+GAME_STATE GameOverScreen(Snake& snake, Food& food, int& snakeScore, bool& alreadyGotScore) {
+    if (alreadyGotScore == false) {
+        snakeScore = snake.GetScore();
+        alreadyGotScore = true;
+    }
+
+    int gameOverFontSize = 50;
+    const char* gameOverText = "Game Over!";
+    float gameOverTextWidth = MeasureText(gameOverText, gameOverFontSize);
+    float gameOverPosX = (GetScreenWidth() - gameOverTextWidth) / 2.0f;
+    float gameOverPosY = (GetScreenHeight() - gameOverFontSize) / 4.0f;
+    DrawText(gameOverText, gameOverPosX, gameOverPosY, gameOverFontSize, BLACK);
+
+    int scoreTextFontSize = 20;
+    std::string scoreText = "Your score: " + std::to_string(snakeScore);
+    float scoreTextTextWidth = MeasureText(scoreText.c_str(), scoreTextFontSize);
+    float scoreTextPosX = (GetScreenWidth() - scoreTextTextWidth) / 2.0f;
+    float scoreTextPosY = (GetScreenHeight() - scoreTextFontSize) / 2.4f;
+    DrawText(scoreText.c_str(), scoreTextPosX, scoreTextPosY, scoreTextFontSize, GRAY);
+
+    const int BUTTON_WIDTH = 250;
+    const int BUTTON_HEIGHT = 60;
+    const Vector2 BUTTON_COORDS = {(GetScreenWidth() - BUTTON_WIDTH) / 2.0f, (GetScreenHeight() - BUTTON_HEIGHT) / 1.5f};       
+    const int FONT_SIZE = 20;
+    Button menuBtn = Button({BUTTON_COORDS.x, BUTTON_COORDS.y, BUTTON_WIDTH, BUTTON_HEIGHT}, "Go to Menu", FONT_SIZE);
+    menuBtn.Draw();
+    
+    if (menuBtn.IsClicked()) {
+        alreadyGotScore = false;
+        return MENU;
+    }
+
+    snake.Reset();
+    food.Reset();
+
+    return GAME_OVER;
 }
 
 int main() {
@@ -257,10 +331,18 @@ int main() {
     const int SCREEN_HEIGHT = 500;
     const int CELL_COUNT = 15;
 
+    int snakeScore = 0;
+    bool alreadyGotScore = false;
+
     InitWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "Snake Game");
     // SetTargetFPS(10);
 
-    Snake snake = Snake({2, 2}, RIGHT);
+    // Snake Parameters
+    const Vector2 SNAKE_STARTING_POSITION = {13, 13};
+    const SNAKE_DIRECTION INITIAL_SNAKE_DIRECTION = LEFT;
+    const float SNAKE_MOVEMENT_SPEED = 0.09f;
+
+    Snake snake = Snake(SNAKE_STARTING_POSITION, INITIAL_SNAKE_DIRECTION, SNAKE_MOVEMENT_SPEED);
     Food food = Food(CELL_COUNT, snake);
 
     while (!WindowShouldClose()) {
@@ -273,6 +355,8 @@ int main() {
             break;
         } else if (gameState == PLAYING) {
             gameState = DrawPlayScreen(CELL_COUNT, snake, food);
+        } else if (gameState == GAME_OVER) {
+            gameState = GameOverScreen(snake, food, snakeScore, alreadyGotScore);
         }
 
         EndDrawing();
