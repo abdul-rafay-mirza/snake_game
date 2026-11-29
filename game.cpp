@@ -50,7 +50,7 @@ private:
     std::vector<Vector2> body;
     float elapsedTime = 0.0f;
     Color color = BLACK;
-    float movementSpeed = 0.6f;
+    float movementSpeed = 0.09f;
 
 public:
     Snake(Vector2 startPos, SNAKE_DIRECTION direction)
@@ -131,9 +131,9 @@ public:
     void Respawn() {
         Vector2 head = this->snake.GetHead();
         Vector2 freeSpace;
-        bool isFree = true;
+        bool isFree;
 
-        while (true) {
+        do {
             isFree = true;
             freeSpace.x = static_cast<float>(GetRandomValue(1, this->cellCount - 2));
             freeSpace.y = static_cast<float>(GetRandomValue(1, this->cellCount - 2));
@@ -148,11 +148,7 @@ public:
                     break;
                 }
             }
-
-            if (isFree == true) {
-                break;
-            }
-        }
+        } while (isFree == false);
 
         position = freeSpace;
     }
@@ -230,6 +226,13 @@ GAME_STATE DrawPlayScreen(int cellCount, Snake& snake, Food& food) {
     food.Draw(CELL_SIZE, GAP);
     snake.DrawCells(CELL_SIZE, GAP);
     snake.Move();
+
+    Vector2 snakeHead = snake.GetHead();
+    Vector2 foodPosition = food.GetPosition();
+
+    if (snakeHead.x == foodPosition.x && snakeHead.y == foodPosition.y) {
+        food.Respawn();
+    }
 
     return PLAYING;
 }
