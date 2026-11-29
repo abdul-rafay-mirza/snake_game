@@ -1,3 +1,4 @@
+#include <charconv>
 #include <iostream>
 #include <raylib.h>
 #include <vector>
@@ -51,6 +52,7 @@ private:
     float elapsedTime = 0.0f;
     Color color = BLACK;
     float movementSpeed = 0.09f;
+    int score = 0;
 
 public:
     Snake(Vector2 startPos, SNAKE_DIRECTION direction)
@@ -109,6 +111,14 @@ public:
 
             this->elapsedTime = 0.0f;
         }
+    }
+
+    int GetScore() const {
+        return this->score;
+    }
+
+    void IncrementScore() {
+        ++this->score;
     }
 };
 
@@ -218,10 +228,10 @@ GAME_STATE DrawPlayScreen(int cellCount, Snake& snake, Food& food) {
         }
     }
 
-    const char* score = "Score: ";
+    std::string score = "Score: " + std::to_string(snake.GetScore());
     const int fontSize = 20;
     Vector2 scoreCoords = {CELL_SIZE, static_cast<float>(GetScreenHeight()) - fontSize};
-    DrawText(score, scoreCoords.x, scoreCoords.y, fontSize, BLACK);
+    DrawText(score.c_str(), scoreCoords.x, scoreCoords.y, fontSize, BLACK);
 
     food.Draw(CELL_SIZE, GAP);
     snake.DrawCells(CELL_SIZE, GAP);
@@ -232,6 +242,7 @@ GAME_STATE DrawPlayScreen(int cellCount, Snake& snake, Food& food) {
 
     if (snakeHead.x == foodPosition.x && snakeHead.y == foodPosition.y) {
         food.Respawn();
+        snake.IncrementScore();
     }
 
     return PLAYING;
