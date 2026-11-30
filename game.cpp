@@ -288,11 +288,8 @@ GAME_STATE DrawPlayScreen(int cellCount, Snake& snake, Food& food) {
     return PLAYING;
 }
 
-GAME_STATE GameOverScreen(Snake& snake, Food& food, int& snakeScore, bool& alreadyGotScore) {
-    if (alreadyGotScore == false) {
-        snakeScore = snake.GetScore();
-        alreadyGotScore = true;
-    }
+GAME_STATE GameOverScreen(Snake& snake, Food& food, int& snakeScore) {
+    snakeScore = snake.GetScore();
 
     int gameOverFontSize = 50;
     const char* gameOverText = "Game Over!";
@@ -316,12 +313,10 @@ GAME_STATE GameOverScreen(Snake& snake, Food& food, int& snakeScore, bool& alrea
     menuBtn.Draw();
     
     if (menuBtn.IsClicked()) {
-        alreadyGotScore = false;
+        snake.Reset();
+        food.Reset();
         return MENU;
     }
-
-    snake.Reset();
-    food.Reset();
 
     return GAME_OVER;
 }
@@ -336,7 +331,6 @@ int main() {
     const int CELL_COUNT = 15;
 
     int snakeScore = 0;
-    bool alreadyGotScore = false;
 
     InitWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "Snake Game");
     // SetTargetFPS(10);
@@ -360,7 +354,7 @@ int main() {
         } else if (gameState == PLAYING) {
             gameState = DrawPlayScreen(CELL_COUNT, snake, food);
         } else if (gameState == GAME_OVER) {
-            gameState = GameOverScreen(snake, food, snakeScore, alreadyGotScore);
+            gameState = GameOverScreen(snake, food, snakeScore);
         }
 
         EndDrawing();
