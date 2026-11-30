@@ -55,6 +55,7 @@ private:
     Color color = BLACK;
     float movementSpeed;
     int score = 0;
+    bool grow = false;
 
 public:
     Snake(Vector2 startPos, SNAKE_DIRECTION direction, float movementSpeed)
@@ -91,15 +92,13 @@ public:
         this->elapsedTime = this->elapsedTime + dt;
 
         if (elapsedTime > this->movementSpeed) {
-            this->body.push_back(head);
-            
-            if (body.size() > 0) {
+            this->body.push_back(this->head);
+
+            if (this->grow == false && body.size() > 0) {
                 this->body.erase(body.begin());
             }
 
-            // Debugging
-            // std::cout << "Previous: " << previousDirection << std::endl;
-            // std::cout << "Next: " << nextDirection << std::endl;
+            this->grow = false;
 
             // So that the sanke cannot travel backwards
             if (previousDirection == RIGHT && nextDirection == LEFT) nextDirection = RIGHT;
@@ -117,6 +116,10 @@ public:
 
             this->elapsedTime = 0.0f;
         }
+    }
+
+    void Grow() {
+        this->grow = true;
     }
 
     int GetScore() const {
@@ -216,10 +219,10 @@ GAME_STATE DrawMenu() {
 
     // Buttons
     const Vector2 BUTTON_COORDS = {titlePosX + 20, titlePosY + 100};       
-    const int BUTTON_WIDTH = 250;   // The width of each button
-    const int BUTTON_HEIGHT = 60;   // The height of each button
+    const int BUTTON_WIDTH = 250; 
+    const int BUTTON_HEIGHT = 60;
     const int FONT_SIZE = 20;
-    const int BUTTON_GAP = 30;      // The gap between the start button and the exit button in pixels
+    const int BUTTON_GAP = 30;
 
     Button play_btn = Button({BUTTON_COORDS.x, BUTTON_COORDS.y, BUTTON_WIDTH, BUTTON_HEIGHT}, "Play", FONT_SIZE);
     play_btn.Draw();
@@ -270,15 +273,16 @@ GAME_STATE DrawPlayScreen(int cellCount, Snake& snake, Food& food) {
     Vector2 snakeHead = snake.GetHead();
     Vector2 foodPosition = food.GetPosition();
 
-    if (snakeHead.x == foodPosition.x && snakeHead.y == foodPosition.y) {
-        food.Respawn();
-        snake.IncrementScore();
-    }
-
     if (snakeHead.x > cellCount - 2 || snakeHead.x < 1 ||
         snakeHead.y > cellCount - 2 || snakeHead.y < 1 ||
         snake.HeadCollidedWithBody() == true) {
         return GAME_OVER;
+    }
+
+    if (snakeHead.x == foodPosition.x && snakeHead.y == foodPosition.y) {
+        food.Respawn();
+        snake.IncrementScore();
+        snake.Grow();
     }
 
     return PLAYING;
@@ -340,7 +344,7 @@ int main() {
     // Snake Parameters
     const Vector2 SNAKE_STARTING_POSITION = {13, 13};
     const SNAKE_DIRECTION INITIAL_SNAKE_DIRECTION = LEFT;
-    const float SNAKE_MOVEMENT_SPEED = 0.09f;
+    const float SNAKE_MOVEMENT_SPEED = 0.2f;
 
     Snake snake = Snake(SNAKE_STARTING_POSITION, INITIAL_SNAKE_DIRECTION, SNAKE_MOVEMENT_SPEED);
     Food food = Food(CELL_COUNT, snake);
