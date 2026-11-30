@@ -1,3 +1,4 @@
+#include <cstddef>
 #include <iostream>
 #include <raylib.h>
 #include <string>
@@ -74,7 +75,7 @@ public:
     }
 
     void DrawCells(float cellSize, float gap) {
-        for (int i = 0; i < this->body.size(); i++) {
+        for (size_t i = 0; i < this->body.size(); i++) {
             FillCell(this->body[i], this->color, cellSize, gap);
         }
         FillCell(head, this->color, cellSize, gap);
@@ -245,10 +246,10 @@ GAME_STATE DrawPlayScreen(int cellCount, Snake& snake, Food& food) {
     Vector2 logicalCoordinate;
     Vector2 actualCoord;
 
-    for (size_t i = 0; i < cellCount; i++) {
+    for (int i = 0; i < cellCount; i++) {
         float x = static_cast<float>(i);
 
-        for (size_t j = 0; j < cellCount; j++) {
+        for (int j = 0; j < cellCount; j++) {
             float y = static_cast<float>(j);
 
             actualCoord = {CELL_SIZE * i,CELL_SIZE * j};
