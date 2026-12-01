@@ -85,10 +85,10 @@ public:
 
     void Move() {
         // Choose direction every single game tick
-        if (IsKeyDown(KEY_W)) nextDirection = UP;
-        if (IsKeyDown(KEY_A)) nextDirection = LEFT;
-        if (IsKeyDown(KEY_S)) nextDirection = DOWN;
-        if (IsKeyDown(KEY_D)) nextDirection = RIGHT;
+        if (IsKeyDown(KEY_W) || IsGestureDetected(GESTURE_SWIPE_UP)) nextDirection = UP;
+        if (IsKeyDown(KEY_A) || IsGestureDetected(GESTURE_SWIPE_LEFT)) nextDirection = LEFT;
+        if (IsKeyDown(KEY_S) || IsGestureDetected(GESTURE_SWIPE_DOWN)) nextDirection = DOWN;
+        if (IsKeyDown(KEY_D) || IsGestureDetected(GESTURE_SWIPE_RIGHT)) nextDirection = RIGHT;
 
         float dt = GetFrameTime();
 
