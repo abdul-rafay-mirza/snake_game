@@ -1,0 +1,52 @@
+name: Build and Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]      # use master if that's your branch name
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Emscripten
+        uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: latest
+
+      - name: Build raylib for the web
+        run: |
+          git clone --depth 1 --branch 5.5 https://github.com/raysan5/raylib.git
+          make -C raylib/src PLATFORM=PLATFORM_WEB -B
+          mkdir -p web
+          cp raylib/src/libraylib*.a web/libraylib.web.a
+          cp raylib/src/raylib.h raylib/src/shell.html web/
+
+      - name: Build the game
+        run: make web
+
+      - name: Collect only the game files
+        run: |
+          mkdir site
+          cp web/index.html web/index.js web/index.wasm site/
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4

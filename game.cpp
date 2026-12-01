@@ -1,5 +1,4 @@
 #include <cstddef>
-#include <iostream>
 #include <raylib.h>
 #include <string>
 #include <vector>
