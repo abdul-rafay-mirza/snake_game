@@ -3,6 +3,9 @@
 #include <raylib.h>
 #include <string>
 #include <vector>
+#if defined(PLATFORM_WEB)
+    #include <emscripten/emscripten.h>
+#endif
 
 // Takes in a logical coordinate (Vector2) of a cell and fills its corresponding actual cell on the screen
 void FillCell(Vector2 coord, Color color, float cellSize, float gap) {
@@ -220,20 +223,23 @@ GAME_STATE DrawMenu() {
 
     // Buttons
     const Vector2 BUTTON_COORDS = {titlePosX + 20, titlePosY + 100};       
-    const int BUTTON_WIDTH = 250; 
+    const int BUTTON_WIDTH = 250;
     const int BUTTON_HEIGHT = 60;
     const int FONT_SIZE = 20;
-    const int BUTTON_GAP = 30;
+    #if !defined(PLATFORM_WEB)
+        const int BUTTON_GAP = 30;
+    #endif
 
     Button play_btn = Button({BUTTON_COORDS.x, BUTTON_COORDS.y, BUTTON_WIDTH, BUTTON_HEIGHT}, "Play", FONT_SIZE);
     play_btn.Draw();
 
-    Button exit_btn = Button({BUTTON_COORDS.x, BUTTON_COORDS.y + BUTTON_HEIGHT + BUTTON_GAP, BUTTON_WIDTH, BUTTON_HEIGHT}, "Exit", FONT_SIZE);
-    exit_btn.Draw();
+    #if !defined(PLATFORM_WEB)
+        Button exit_btn = Button({BUTTON_COORDS.x, BUTTON_COORDS.y + BUTTON_HEIGHT + BUTTON_GAP, BUTTON_WIDTH, BUTTON_HEIGHT}, "Exit", FONT_SIZE);
+        exit_btn.Draw();
+        if (exit_btn.IsClicked()) return EXIT;
+    #endif
 
-    if (exit_btn.IsClicked()) {
-        return EXIT;
-    } else if (play_btn.IsClicked()) {
+     if (play_btn.IsClicked()) {
         return PLAYING;
     } else {
         return MENU;
@@ -322,46 +328,51 @@ GAME_STATE GameOverScreen(Snake& snake, Food& food, int& snakeScore) {
     return GAME_OVER;
 }
 
-int main() {
-    std::cout << "Hello, World!" << std::endl;
+GAME_STATE gameState = MENU;
 
-    GAME_STATE gameState = MENU;
+const int SCREEN_WIDTH = 500;
+const int SCREEN_HEIGHT = 500;
+const int CELL_COUNT = 15;
 
-    const int SCREEN_WIDTH = 500;
-    const int SCREEN_HEIGHT = 500;
-    const int CELL_COUNT = 15;
-
+struct Game {
+    GAME_STATE state = MENU;
     int snakeScore = 0;
+    Snake snake;
+    Food food;
 
-    InitWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "Snake Game");
-    // SetTargetFPS(10);
+    Game() : snake({13, 13}, LEFT, 0.2f), food(CELL_COUNT, snake) {}
+};
 
-    // Snake Parameters
-    const Vector2 SNAKE_STARTING_POSITION = {13, 13};
-    const SNAKE_DIRECTION INITIAL_SNAKE_DIRECTION = LEFT;
-    const float SNAKE_MOVEMENT_SPEED = 0.2f;
+void UpdateDrawFrame(void* arg) {
+    Game& g = *static_cast<Game*>(arg);
 
-    Snake snake = Snake(SNAKE_STARTING_POSITION, INITIAL_SNAKE_DIRECTION, SNAKE_MOVEMENT_SPEED);
-    Food food = Food(CELL_COUNT, snake);
+    BeginDrawing();
+    ClearBackground(RAYWHITE);
 
-    while (!WindowShouldClose()) {
-        BeginDrawing();
-        ClearBackground(RAYWHITE);
-        
-        if (gameState == MENU) {
-            gameState = DrawMenu();
-        } else if (gameState == EXIT) {
-            break;
-        } else if (gameState == PLAYING) {
-            gameState = DrawPlayScreen(CELL_COUNT, snake, food);
-        } else if (gameState == GAME_OVER) {
-            gameState = GameOverScreen(snake, food, snakeScore);
-        }
-
-        EndDrawing();
+    if (g.state == MENU) {
+        g.state = DrawMenu();
+    } else if (g.state == PLAYING) {
+        g.state = DrawPlayScreen(CELL_COUNT, g.snake, g.food);
+    } else if (g.state == GAME_OVER) {
+        g.state = GameOverScreen(g.snake, g.food, g.snakeScore);
     }
 
-    CloseWindow();
+    EndDrawing();
+}
 
+int main() {
+    InitWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "Snake Game");
+
+    static Game game;   // created after InitWindow, lives for the whole program
+
+    #if defined(PLATFORM_WEB)
+        emscripten_set_main_loop_arg(UpdateDrawFrame, &game, 0, 1);  // 0 = use the browser's refresh rate
+    #else
+        while (!WindowShouldClose() && game.state != EXIT) {
+            UpdateDrawFrame(&game);
+        }
+    #endif
+
+    CloseWindow();
     return 0;
 }
