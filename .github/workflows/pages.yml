@@ -34,7 +34,7 @@ jobs:
           make -C raylib/src PLATFORM=PLATFORM_WEB -B
           mkdir -p web
           cp raylib/src/libraylib*.a web/libraylib.web.a
-          cp raylib/src/raylib.h raylib/src/shell.html web/
+          cp raylib/src/raylib.h web/
 
       - name: Build the game
         run: make web

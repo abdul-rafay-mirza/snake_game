@@ -1,2 +1,4 @@
 out/
-web/index.*
+web/index.html
+web/index.js
+web/index.wasm
