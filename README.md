@@ -27,7 +27,7 @@ snake_game/
 └── .github/workflows/pages.yml   # Builds and deploys to GitHub Pages
 ```
 
-## Building for desktop
+## Building for desktop (Windows / Linux)
 
 **Requirements:** a C++17 compiler, `make`, and raylib installed on your system.
 
